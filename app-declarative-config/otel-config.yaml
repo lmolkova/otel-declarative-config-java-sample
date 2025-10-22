@@ -1,0 +1,39 @@
+file_format: '1.0-rc.1'
+
+resource:
+  attributes:
+    - name: service.name
+      value: "${OTEL_SERVICE_NAME:-app-declarative-config}"
+  detection/development:
+    detectors:
+      - service:
+
+tracer_provider:
+  sampler:
+    rule_based_routing:
+      fallback_sampler:
+        always_on:
+      span_kind: CLIENT
+      rules:
+        - action: DROP
+          attribute: http.request.method
+          pattern: OPTIONS
+  processors:
+    - batch:
+        exporter:
+          otlp_http:
+            endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://localhost:4318}/v1/traces
+
+meter_provider:
+  readers:
+    - periodic:
+        exporter:
+          otlp_http:
+            endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://localhost:4318}/v1/metrics
+
+logger_provider:
+  processors:
+    - batch:
+        exporter:
+          otlp_http:
+            endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://localhost:4318}/v1/log
